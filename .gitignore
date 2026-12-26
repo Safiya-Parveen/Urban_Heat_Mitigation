@@ -1,0 +1,18 @@
+
+# Frontend
+Frontend/node_modules/
+Frontend/dist/
+
+# Python
+Backend/venv/
+Backend/.venv/
+Backend/__pycache__/
+Backend/**/*.pyc
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# IDE
+.vscode/
