@@ -10,7 +10,10 @@ import {
   useMapEvents,
 } from "react-leaflet";
 
-// Detect clicks on the map
+// ----------------------------------
+// MAP CLICK HANDLER
+// ----------------------------------
+
 const MapClickHandler = ({ onMapClick }) => {
   useMapEvents({
     click: (event) => {
@@ -22,14 +25,23 @@ const MapClickHandler = ({ onMapClick }) => {
   return null;
 };
 
+// ----------------------------------
+// MAIN HEAT MAP COMPONENT
+// ----------------------------------
+
 const HeatMap = () => {
   const [city, setCity] = useState("Bhubaneswar");
   const [pixelInfo, setPixelInfo] = useState(null);
+  const [selectedLocation, setSelectedLocation] = useState(null);
+
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  // Select which map layer to display
   const [mapLayer, setMapLayer] = useState("priority");
+
+  // ----------------------------------
+  // CITY LOCATIONS
+  // ----------------------------------
 
   const locations = {
     Bhubaneswar: [20.2961, 85.8245],
@@ -37,19 +49,30 @@ const HeatMap = () => {
     Rourkela: [22.2604, 84.8536],
   };
 
-  // Backend image endpoints
+  // ----------------------------------
+  // BACKEND IMAGE ENDPOINTS
+  // ----------------------------------
+
   const hotspotImage = "http://127.0.0.1:8000/api/hotspot-map";
 
   const priorityImage = "http://127.0.0.1:8000/api/priority-map";
 
-  // Raster geographical bounds
+  // ----------------------------------
+  // RASTER BOUNDS
+  // ----------------------------------
+
   const hotspotBounds = [
     [20.16115941607966, 85.68176095696202],
     [20.431192990485986, 85.9679642064825],
   ];
 
-  // Fetch pixel information from FastAPI
+  // ----------------------------------
+  // FETCH PIXEL INFORMATION
+  // ----------------------------------
+
   const fetchPixelInfo = async (lat, lng) => {
+    setSelectedLocation([lat, lng]);
+
     try {
       setLoading(true);
       setError("");
@@ -61,10 +84,12 @@ const HeatMap = () => {
 
       if (!response.ok) {
         const errorData = await response.json();
+
         throw new Error(errorData.detail || "Failed to fetch pixel data");
       }
 
       const data = await response.json();
+
       setPixelInfo(data);
     } catch (error) {
       setPixelInfo(null);
@@ -74,9 +99,16 @@ const HeatMap = () => {
     }
   };
 
+  // ----------------------------------
+  // SELECTED CITY POSITION
+  // ----------------------------------
+
   const position = locations[city];
 
-  // Priority styling
+  // ----------------------------------
+  // PRIORITY COLORS
+  // ----------------------------------
+
   const priorityColor =
     pixelInfo?.priority_level === "High"
       ? "text-red-400"
@@ -91,9 +123,16 @@ const HeatMap = () => {
         ? "bg-yellow-400"
         : "bg-green-500";
 
+  // ----------------------------------
+  // MAIN UI
+  // ----------------------------------
+
   return (
     <section className="px-6 md:px-10 py-12 text-white">
-      {/* Heading */}
+      {/* ----------------------------------
+          HEADING
+      ---------------------------------- */}
+
       <div className="flex flex-col md:flex-row justify-between items-center gap-5 mb-8">
         <div>
           <h1 className="text-3xl font-extrabold">Urban Heat Map</h1>
@@ -106,7 +145,8 @@ const HeatMap = () => {
           <p className="text-cyan-400 mt-2">Currently viewing: {city}</p>
         </div>
 
-        {/* City Selector */}
+        {/* CITY SELECTOR */}
+
         <div>
           <label className="text-gray-400 text-sm block mb-2">
             Select City
@@ -117,18 +157,24 @@ const HeatMap = () => {
             onChange={(e) => {
               setCity(e.target.value);
               setPixelInfo(null);
+              setSelectedLocation(null);
               setError("");
             }}
             className="bg-[#111C30] border border-gray-700 rounded-lg px-5 py-3 text-white outline-none focus:border-cyan-400"
           >
             <option value="Bhubaneswar">Bhubaneswar</option>
+
             <option value="Cuttack">Cuttack</option>
+
             <option value="Rourkela">Rourkela</option>
           </select>
         </div>
       </div>
 
-      {/* Map Layer Selector */}
+      {/* ----------------------------------
+          MAP LAYER SELECTOR
+      ---------------------------------- */}
+
       {city === "Bhubaneswar" && (
         <div className="mb-5 flex flex-wrap gap-3">
           <button
@@ -155,22 +201,31 @@ const HeatMap = () => {
         </div>
       )}
 
-      {/* Map */}
+      {/* ----------------------------------
+          INTERACTIVE MAP
+      ---------------------------------- */}
+
       <div className="border border-gray-700 rounded-2xl overflow-hidden">
         <MapContainer
           key={city}
           center={position}
           zoom={12}
-          style={{ height: "450px", width: "100%" }}
+          style={{
+            height: "450px",
+            width: "100%",
+          }}
         >
           <TileLayer
             attribution="&copy; OpenStreetMap contributors"
             url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
           />
 
+          {/* B H U B A N E S W A R  L A Y E R S */}
+
           {city === "Bhubaneswar" && (
             <>
-              {/* Priority Overlay */}
+              {/* PRIORITY OVERLAY */}
+
               {mapLayer === "priority" && (
                 <ImageOverlay
                   key="priority-overlay"
@@ -180,7 +235,8 @@ const HeatMap = () => {
                 />
               )}
 
-              {/* Hotspot Overlay */}
+              {/* HOTSPOT OVERLAY */}
+
               {mapLayer === "hotspot" && (
                 <ImageOverlay
                   key="hotspot-overlay"
@@ -190,13 +246,31 @@ const HeatMap = () => {
                 />
               )}
 
+              {/* MAP CLICK HANDLER */}
+
               <MapClickHandler onMapClick={fetchPixelInfo} />
             </>
           )}
 
+          {/* CITY MARKER */}
+
           <Marker position={position}>
             <Popup>{city}</Popup>
           </Marker>
+
+          {/* SELECTED LOCATION MARKER */}
+
+          {selectedLocation && city === "Bhubaneswar" && (
+            <Marker position={selectedLocation}>
+              <Popup>
+                <strong>Selected Analysis Location</strong>
+                <br />
+                Latitude: {selectedLocation[0].toFixed(5)}
+                <br />
+                Longitude: {selectedLocation[1].toFixed(5)}
+              </Popup>
+            </Marker>
+          )}
         </MapContainer>
       </div>
 
@@ -204,7 +278,10 @@ const HeatMap = () => {
         Click inside the Bhubaneswar study area to inspect satellite data.
       </p>
 
-      {/* Loading */}
+      {/* ----------------------------------
+          LOADING STATE
+      ---------------------------------- */}
+
       {loading && (
         <div className="mt-6 bg-[#111C30] border border-gray-700 rounded-xl p-5">
           <p className="text-cyan-400 animate-pulse">
@@ -213,7 +290,10 @@ const HeatMap = () => {
         </div>
       )}
 
-      {/* Error */}
+      {/* ----------------------------------
+          ERROR STATE
+      ---------------------------------- */}
+
       {error && (
         <div className="mt-6 bg-red-950/40 border border-red-500/40 rounded-xl p-5">
           <h3 className="text-red-400 font-bold">Unable to fetch data</h3>
@@ -222,18 +302,37 @@ const HeatMap = () => {
         </div>
       )}
 
-      {/* Pixel Information */}
+      {/* ----------------------------------
+          LOCATION ANALYSIS
+      ---------------------------------- */}
+
       {pixelInfo && (
         <div className="mt-7 bg-[#111C30] border border-gray-700 rounded-2xl p-6">
-          <h2 className="text-2xl font-bold mb-2">Location Analysis</h2>
+          <div className="flex justify-between items-center mb-2">
+            <h2 className="text-2xl font-bold">Location Analysis</h2>
+
+            <button
+              onClick={() => {
+                setPixelInfo(null);
+                setSelectedLocation(null);
+              }}
+              className="text-gray-400 hover:text-white"
+            >
+              Clear
+            </button>
+          </div>
 
           <p className="text-gray-400 text-sm mb-6">
-            Latitude: {pixelInfo.latitude.toFixed(6)} | Longitude:{" "}
-            {pixelInfo.longitude.toFixed(6)}
+            Latitude: {pixelInfo.latitude.toFixed(6)}
+            {" | "}
+            Longitude: {pixelInfo.longitude.toFixed(6)}
           </p>
+
+          {/* SATELLITE METRICS */}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
             {/* LST */}
+
             <div className="bg-[#1B2940] rounded-xl p-5">
               <p className="text-gray-400 text-sm">Land Surface Temperature</p>
 
@@ -243,6 +342,7 @@ const HeatMap = () => {
             </div>
 
             {/* NDVI */}
+
             <div className="bg-[#1B2940] rounded-xl p-5">
               <p className="text-gray-400 text-sm">Vegetation Index (NDVI)</p>
 
@@ -251,7 +351,8 @@ const HeatMap = () => {
               </h3>
             </div>
 
-            {/* Hotspot */}
+            {/* HOTSPOT */}
+
             <div className="bg-[#1B2940] rounded-xl p-5">
               <p className="text-gray-400 text-sm">Hotspot Classification</p>
 
@@ -265,7 +366,10 @@ const HeatMap = () => {
             </div>
           </div>
 
-          {/* Mitigation Priority Score */}
+          {/* ----------------------------------
+              MITIGATION PRIORITY SCORE
+          ---------------------------------- */}
+
           {pixelInfo.priority_score !== undefined && (
             <div className="mt-6 bg-[#1B2940] border border-gray-700 rounded-xl p-5">
               <div className="flex justify-between items-center mb-4">
@@ -290,6 +394,8 @@ const HeatMap = () => {
                 </div>
               </div>
 
+              {/* PROGRESS BAR */}
+
               <div className="w-full h-3 bg-gray-700 rounded-full overflow-hidden">
                 <div
                   className={`h-full rounded-full transition-all duration-700 ${progressColor}`}
@@ -298,6 +404,8 @@ const HeatMap = () => {
                   }}
                 />
               </div>
+
+              {/* SCORE CONTRIBUTIONS */}
 
               <div className="grid grid-cols-2 gap-4 mt-5">
                 <div className="bg-[#111C30] rounded-lg p-3">
@@ -319,7 +427,10 @@ const HeatMap = () => {
             </div>
           )}
 
-          {/* Mitigation Recommendation */}
+          {/* ----------------------------------
+              MITIGATION RECOMMENDATION
+          ---------------------------------- */}
+
           <div className="mt-6 bg-[#172D36] border border-cyan-500/30 rounded-xl p-5">
             <div className="flex items-center gap-3 mb-3">
               <div className="bg-cyan-500/20 p-3 rounded-lg">
@@ -340,18 +451,26 @@ const HeatMap = () => {
             </p>
           </div>
 
-          {/* Raster Coordinates */}
+          {/* ----------------------------------
+              RASTER COORDINATES
+          ---------------------------------- */}
+
           <div className="mt-6 border-t border-gray-700 pt-4">
             <h3 className="font-semibold mb-2">Raster Pixel Information</h3>
 
             <p className="text-sm text-gray-400">
-              Row: {pixelInfo.row} | Column: {pixelInfo.column}
+              Row: {pixelInfo.row}
+              {" | "}
+              Column: {pixelInfo.column}
             </p>
           </div>
         </div>
       )}
 
-      {/* Map Legend */}
+      {/* ----------------------------------
+          MAP LEGEND
+      ---------------------------------- */}
+
       <div className="mt-7 bg-[#111C30] border border-gray-700 rounded-xl p-5">
         <h3 className="font-semibold mb-4">
           {mapLayer === "priority"
@@ -363,16 +482,19 @@ const HeatMap = () => {
           <div className="flex flex-wrap gap-6">
             <div className="flex items-center gap-2">
               <div className="w-5 h-5 rounded bg-red-500" />
+
               <span className="text-sm text-gray-300">High Priority</span>
             </div>
 
             <div className="flex items-center gap-2">
               <div className="w-5 h-5 rounded bg-amber-500" />
+
               <span className="text-sm text-gray-300">Moderate Priority</span>
             </div>
 
             <div className="flex items-center gap-2">
               <div className="w-5 h-5 rounded bg-green-500" />
+
               <span className="text-sm text-gray-300">Low Priority</span>
             </div>
           </div>
@@ -393,7 +515,10 @@ const HeatMap = () => {
         )}
       </div>
 
-      {/* Data Source */}
+      {/* ----------------------------------
+          DATA SOURCE
+      ---------------------------------- */}
+
       <p className="text-xs text-gray-500 mt-4">
         Source: Landsat 9 satellite-derived land surface temperature and NDVI
         analysis, March–May 2025. Priority score is an exploratory
